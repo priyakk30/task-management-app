@@ -422,3 +422,8 @@ body {
     padding: 9px 11px;
   }
 }
+
+.task-form input, .task-form textarea {
+  color: #222 !important;
+  -webkit-text-fill-color: #222;
+}
