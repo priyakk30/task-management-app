@@ -420,6 +420,8 @@ body {
 
   .task-actions button {
     padding: 9px 11px;
+    color: #222 !important;
+  -webkit-text-fill-color: #222;
   }
 }
 
