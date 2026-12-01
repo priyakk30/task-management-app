@@ -420,11 +420,13 @@ body {
 
   .task-actions button {
     padding: 9px 11px;
-    color: #222 !important;
-  -webkit-text-fill-color: #222;
   }
 }
 
+.task-actions button.edit-btn {
+    color: #222 !important;
+  -webkit-text-fill-color: #222 !important;
+}
 .task-form input, .task-form textarea {
   color: #222 !important;
   -webkit-text-fill-color: #222;

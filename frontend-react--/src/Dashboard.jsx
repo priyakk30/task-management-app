@@ -342,7 +342,8 @@ function Dashboard({ user, token, onLogout }) {
                       {task.completed ? "Undo" : "Complete"}
                     </button>
 
-                    <button
+                    <button 
+                      className="edit-btn"
                       type="button"
                       onClick={() => startEditing(task)}
                     >
