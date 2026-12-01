@@ -3,52 +3,42 @@ const mongoose = require("mongoose");
 const cors = require("cors");
 require("dotenv").config();
 
+const Task = require("./models/Task");
+const authRoutes = require("./routes/authRoutes");
+const authMiddleware = require("./middleware/authMiddleware");
+
 const app = express();
 
 // Middleware
 app.use(cors());
 app.use(express.json());
 
-// Task schema
-const taskSchema = new mongoose.Schema(
-  {
-    title: {
-      type: String,
-      required: true,
-      trim: true
-    },
-    description: {
-      type: String,
-      default: ""
-    },
-    completed: {
-      type: Boolean,
-      default: false
-    }
-  },
-  { timestamps: true }
-);
-
-// Task model
-const Task = mongoose.model("Task", taskSchema);
+// Authentication routes
+app.use("/api/auth", authRoutes);
 
 // Test route
 app.get("/", (req, res) => {
   res.send("Task Management API is running!");
 });
 
-// Get all tasks
-app.get("/api/tasks", async (req, res) => {
+// Get logged-in user's tasks
+app.get("/api/tasks", authMiddleware, async (req, res) => {
   try {
-    const tasks = await Task.find().sort({ createdAt: -1 });
+    const tasks = await Task.find({
+      userId: req.userId
+    }).sort({ createdAt: -1 });
+
     res.json(tasks);
   } catch (error) {
-    res.status(500).json({ message: "Failed to fetch tasks" });
+    console.error(error);
+    res.status(500).json({
+      message: "Failed to fetch tasks"
+    });
   }
 });
 
-// Create a task
-app.post("/api/tasks", async (req, res) => {
+// Create task
+app.post("/api/tasks", authMiddleware, async (req, res) => {
   try {
     const title = req.body.title?.trim();
 
@@ -60,17 +50,21 @@ app.post("/api/tasks", async (req, res) => {
 
     const task = await Task.create({
       title,
-      description: req.body.description || ""
+      description: req.body.description || "",
+      userId: req.userId
     });
 
     res.status(201).json(task);
   } catch (error) {
-    res.status(500).json({ message: "Failed to create task" });
+    console.error(error);
+    res.status(500).json({
+      message: "Failed to create task"
+    });
   }
 });
 
-// Update a task
-app.put("/api/tasks/:id", async (req, res) => {
+// Update task
+app.put("/api/tasks/:id", authMiddleware, async (req, res) => {
   try {
     const updates = {};
 
@@ -94,49 +88,78 @@ app.put("/api/tasks/:id", async (req, res) => {
       updates.completed = req.body.completed;
     }
 
-    const task = await Task.findByIdAndUpdate(
-      req.params.id,
+    const task = await Task.findOneAndUpdate(
+      {
+        _id: req.params.id,
+        userId: req.userId
+      },
       { $set: updates },
       { new: true, runValidators: true }
     );
 
     if (!task) {
-      return res.status(404).json({ message: "Task not found" });
+      return res.status(404).json({
+        message: "Task not found"
+      });
     }
 
     res.json(task);
   } catch (error) {
+    console.error(error);
+
     if (error.name === "CastError") {
-      return res.status(400).json({ message: "Invalid task ID" });
+      return res.status(400).json({
+        message: "Invalid task ID"
+      });
     }
 
-    res.status(500).json({ message: "Failed to update task" });
+    res.status(500).json({
+      message: "Failed to update task"
+    });
   }
 });
 
-// Delete a task
-app.delete("/api/tasks/:id", async (req, res) => {
+// Delete task
+app.delete("/api/tasks/:id", authMiddleware, async (req, res) => {
   try {
-    const task = await Task.findByIdAndDelete(req.params.id);
+    const task = await Task.findOneAndDelete({
+      _id: req.params.id,
+      userId: req.userId
+    });
 
     if (!task) {
-      return res.status(404).json({ message: "Task not found" });
+      return res.status(404).json({
+        message: "Task not found"
+      });
     }
 
-    res.json({ message: "Task deleted successfully" });
+    res.json({
+      message: "Task deleted successfully"
+    });
   } catch (error) {
+    console.error(error);
+
     if (error.name === "CastError") {
-      return res.status(400).json({ message: "Invalid task ID" });
+      return res.status(400).json({
+        message: "Invalid task ID"
+      });
     }
 
-    res.status(500).json({ message: "Failed to delete task" });
+    res.status(500).json({
+      message: "Failed to delete task"
+    });
   }
 });
 
-// Connect to MongoDB, then start the server
+// Connect MongoDB and start server
 async function startServer() {
   try {
+    if (!process.env.MONGO_URI || !process.env.JWT_SECRET) {
+      throw new Error("MONGO_URI and JWT_SECRET must be configured");
+    }
+
     await mongoose.connect(process.env.MONGO_URI);
+
     console.log("MongoDB connected");
 
     const PORT = process.env.PORT || 5000;
@@ -145,7 +168,7 @@ async function startServer() {
       console.log(`Server running on port ${PORT}`);
     });
   } catch (error) {
-    console.error("Could not connect to MongoDB:", error.message);
+    console.error("Server startup failed:", error.message);
     process.exit(1);
   }
 }
