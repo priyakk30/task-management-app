@@ -343,7 +343,6 @@ function Dashboard({ user, token, onLogout }) {
                     </button>
 
                     <button 
-                      className="edit-btn"
                       type="button"
                       onClick={() => startEditing(task)}
                     >

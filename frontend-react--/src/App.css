@@ -422,11 +422,12 @@ body {
     padding: 9px 11px;
   }
 }
-
-.task-actions button.edit-btn {
-    color: #222 !important;
-  -webkit-text-fill-color: #222 !important;
+.edit-form input, .edit-form textarea {
+  color: #222 !important;
+  -webkit-text-fill-color: #222;
 }
+
+
 .task-form input, .task-form textarea {
   color: #222 !important;
   -webkit-text-fill-color: #222;
