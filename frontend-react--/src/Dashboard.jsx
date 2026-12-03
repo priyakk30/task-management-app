@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import "./App.css";
 
 const API_URL = `${import.meta.env.VITE_API_URL}/api/tasks`;
@@ -212,6 +212,24 @@ function Dashboard({ user, token, onLogout }) {
   ).length;
   const pendingTasks = totalTasks - completedTasks;
 
+ const tasksSectionRef = useRef(null);
+const shouldScroll = useRef(false);
+
+const handleStatClick = (value) => {
+  shouldScroll.current = true;
+  setFilter(value);
+};
+
+useEffect(() => {
+  if (shouldScroll.current) {
+    tasksSectionRef.current?.scrollIntoView({
+      behavior: "smooth",
+      block: "start"
+    });
+    shouldScroll.current = false;
+  }
+}, [filter]);
+
   return (
     <main className="app-container">
       <header className="app-header">
@@ -227,17 +245,17 @@ function Dashboard({ user, token, onLogout }) {
       </header>
 
       <section className="stats-container">
-        <div className="stat-card">
+        <div className="stat-card" onClick={() => handleStatClick("all")}>
           <h3>Total Tasks</h3>
           <p>{totalTasks}</p>
         </div>
 
-        <div className="stat-card">
+        <div className="stat-card" onClick={() => handleStatClick("pending")}>
           <h3>Pending</h3>
           <p>{pendingTasks}</p>
         </div>
 
-        <div className="stat-card">
+        <div className="stat-card" onClick={() => handleStatClick("completed")}>
           <h3>Completed</h3>
           <p>{completedTasks}</p>
         </div>
@@ -280,7 +298,7 @@ function Dashboard({ user, token, onLogout }) {
         ))}
       </section>
 
-      <section className="tasks-container">
+      <section className="tasks-container" ref={tasksSectionRef}>
         <h2>My Tasks</h2>
 
         {loading ? (
